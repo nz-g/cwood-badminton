@@ -213,7 +213,7 @@ function toggleNightLogModal(show) {
 
 function handleAdminLogin(e) {
   e.preventDefault();
-  if (document.getElementById('admin-pass-input').value === "badcwood") {
+  if (document.getElementById('admin-pass-input').value === "cwood") {
     window.state.isAdmin = true;
     toggleLoginModal(false);
     document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
