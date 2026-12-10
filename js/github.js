@@ -6,98 +6,118 @@ function getLocalDateStr(d) {
   return y + "-" + m + "-" + day;
 }
 
-function getMonthKey(d) {
-  return getLocalDateStr(d).slice(0, 7);
+// ---- Loading (read-only, public) -------------------------------------------------------------
+
+function applyData(data) {
+  window.state.players = data.players;
+  window.state.matches = data.matches;
 }
 
-function encodeBase64Utf8(str) {
-  return btoa(unescape(encodeURIComponent(str)));
+function showLoadError(message) {
+  var el = document.getElementById("load-error-banner");
+  if (!message) { if (el) el.classList.add("hidden"); return; }
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "load-error-banner";
+    el.className = "bg-rose-950/90 border border-rose-700 rounded-xl px-4 py-3 text-sm text-rose-100 flex items-center justify-between gap-3";
+    var main = document.querySelector("main");
+    main.insertBefore(el, main.firstChild);
+  }
+  el.classList.remove("hidden");
+  el.textContent = "";
+  var span = document.createElement("span");
+  span.textContent = message;
+  var btn = document.createElement("button");
+  btn.textContent = "Retry";
+  btn.className = "bg-rose-800 hover:bg-rose-700 text-white font-bold px-3 py-1 rounded-lg text-xs";
+  btn.onclick = function () { initData(); };
+  el.appendChild(span);
+  el.appendChild(btn);
 }
 
-function decodeBase64Utf8(b64) {
-  return decodeURIComponent(escape(atob(b64.replace(/\n/g, ""))));
-}
-
-function appendMonthlyLog(action, detail) {
-  var token = getGitHubToken();
-  if (!token) return;
-  var now = new Date();
-  var logPath = GH_LOG_DIR + "/" + getMonthKey(now) + ".log";
-  var url = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + logPath;
-  var line = "[" + now.toISOString() + "] [" + action + "] " + detail + "\n";
-
-  fetch(url, {
-    headers: { "Authorization": "token " + token, "Accept": "application/vnd.github.v3+json" }
-  })
-  .then(function(res) {
-    if (res.status === 404) return { content: "", sha: null };
-    return res.json();
-  })
-  .then(function(fileData) {
-    var existing = fileData && fileData.content ? decodeBase64Utf8(fileData.content) : "";
-    var updated = existing + line;
-    var payload = {
-      message: "Log " + action + " (" + getMonthKey(now) + ")",
-      content: encodeBase64Utf8(updated)
-    };
-    if (fileData && fileData.sha) payload.sha = fileData.sha;
-
-    return fetch(url, {
-      method: "PUT",
-      headers: {
-        "Authorization": "token " + token,
-        "Accept": "application/vnd.github.v3+json",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(payload)
-    });
-  })
-  .catch(function(err) {
-    console.warn("Audit log write skipped:", err);
-  });
-}
-
+// If the league data cannot be loaded we show an error and an empty board. We never fall back to
+// placeholder data, because anything shown (or saved) from it would be wrong.
 function initData() {
-  fetch("https://raw.githubusercontent.com/" + GH_OWNER + "/" + GH_REPO + "/main/" + GH_FILE_PATH + "?t=" + Date.now())
-    .then(res => res.json())
-    .then(data => {
-      window.state.players = data.players || SEED_PLAYERS;
-      window.state.matches = data.matches || [];
+  return fetch("https://raw.githubusercontent.com/" + GH_OWNER + "/" + GH_REPO + "/" + GH_BRANCH + "/" + GH_FILE_PATH + "?t=" + Date.now())
+    .then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      if (!data || !Array.isArray(data.players) || !Array.isArray(data.matches)) throw new Error("Unexpected data format");
+      applyData(data);
+      window.state.loaded = true;
+      showLoadError("");
       refreshAllViews();
     })
-    .catch(() => {
-      window.state.players = SEED_PLAYERS;
-      window.state.matches = [];
+    .catch(function () {
+      window.state.loaded = false;
+      showLoadError("Couldn't load the league data, so nothing is shown and nothing can be saved. Check your connection and retry.");
       refreshAllViews();
     });
 }
 
-function commitToGitHub(updatedData, cb, logInfo) {
-  var token = getGitHubToken();
-  var url = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/" + GH_FILE_PATH;
-  fetch(url, { headers: { "Authorization": "token " + token, "Accept": "application/vnd.github.v3+json" } })
-  .then(res => res.json())
-  .then(fileData => {
-    return fetch(url, {
-      method: "PUT",
-      headers: {
-        "Authorization": "token " + token,
-        "Accept": "application/vnd.github.v3+json",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        message: "Update league data",
-        content: encodeBase64Utf8(JSON.stringify(updatedData, null, 2)),
-        sha: fileData.sha
-      })
+// ---- Saving (through the Worker; this page never holds a GitHub token) -------------------------
+
+function callApi(path, body) {
+  if (!API_URL || API_URL.indexOf("REPLACE-ME") !== -1) {
+    var e = new Error("Saving isn't set up yet (API_URL in js/config.js still needs the Worker address).");
+    e.status = 0;
+    return Promise.reject(e);
+  }
+  return fetch(API_URL + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  }).then(function (res) {
+    return res.json().catch(function () { return null; }).then(function (json) {
+      if (!res.ok || !json || json.ok === false) {
+        var err = new Error((json && json.error) || ("Server error (" + res.status + ")"));
+        err.status = res.status || 500;
+        throw err;
+      }
+      return json;
     });
-  })
-  .then(res => {
-    if (res.ok) {
-      if (logInfo && logInfo.action) appendMonthlyLog(logInfo.action, logInfo.detail || "");
-      if (cb) cb();
-    } else {
-      alert("GitHub save error.");
-    }
   });
+}
+
+function friendlyError(err) {
+  if (err && err.status !== undefined) return err.message;
+  return "Couldn't reach the server. Nothing was saved. Check your connection and try again.";
+}
+
+function setSavingUi(on) {
+  document.querySelectorAll("form button[type='submit']").forEach(function (b) {
+    b.disabled = on;
+    b.classList.toggle("opacity-60", on);
+  });
+}
+
+// Sends one change to the server. On success the page adopts the server's fresh copy of the data;
+// on failure the page is left exactly as it was. Ignores taps while a save is already running.
+function runAction(action, payload) {
+  var st = window.state;
+  if (!st.isAdmin || !st.adminPass) return Promise.resolve(false);
+  if (st.saving) return Promise.resolve(false);
+  st.saving = true;
+  setSavingUi(true);
+  return callApi("/action", { passcode: st.adminPass, action: action, payload: payload })
+    .then(function (res) {
+      st.saving = false;
+      setSavingUi(false);
+      applyData(res.data);
+      refreshAllViews();
+      return res;
+    })
+    .catch(function (err) {
+      st.saving = false;
+      setSavingUi(false);
+      if (err && err.status === 401) {
+        lockAdmin();
+        alert("The admin passcode was not accepted, so you have been signed out. Nothing was saved.");
+      } else {
+        alert(friendlyError(err));
+      }
+      return false;
+    });
 }
