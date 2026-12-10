@@ -1,0 +1,6 @@
+{
+  "name": "cwood-badminton-tests",
+  "private": true,
+  "scripts": { "test": "node --test" },
+  "devDependencies": { "jsdom": "^31.0.0" }
+}
