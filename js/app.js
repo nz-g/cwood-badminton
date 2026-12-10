@@ -193,6 +193,7 @@ function handleAuthToggle() {
     document.getElementById('login-modal').classList.remove('hidden');
   } else {
     window.state.isAdmin = false;
+    window.state.adminPasscode = null;
     document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
     document.getElementById('badge-view-mode').innerText = "Public View";
     document.getElementById('badge-view-mode').className = "px-2 py-0.5 rounded-full text-[10px] font-bold border bg-slate-800 text-slate-400 border-slate-700";
@@ -211,9 +212,12 @@ function toggleNightLogModal(show) {
   if (show) renderNightLogModalContent();
 }
 
-function handleAdminLogin(e) {
+async function handleAdminLogin(e) {
   e.preventDefault();
-  if (document.getElementById('admin-pass-input').value === "cwood") {
+  var passcode = document.getElementById('admin-pass-input').value;
+  try {
+    if (await verifyAdminPasscode(passcode)) {
+    window.state.adminPasscode = passcode;
     window.state.isAdmin = true;
     toggleLoginModal(false);
     document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('hidden'));
@@ -223,8 +227,11 @@ function handleAdminLogin(e) {
     switchTab('record');
     renderNightLogModalContent();
     resetInactivityTimer();
-  } else {
-    alert("Incorrect passcode!");
+    } else {
+      alert("Incorrect passcode!");
+    }
+  } catch (err) {
+    alert("Admin login unavailable: " + err.message);
   }
 }
 
