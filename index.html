@@ -120,6 +120,15 @@
     </div>
   </header>
 
+  <!-- Phone / small-screen navigation (the desktop nav above is hidden below the md breakpoint) -->
+  <nav class="md:hidden sticky top-16 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800 flex overflow-x-auto gap-1 px-2 py-2">
+    <button onclick="switchTab('leaderboard')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-ranking-star text-lime-400"></i> Standings</button>
+    <button onclick="switchTab('record')" class="nav-btn admin-only hidden shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-clipboard-check text-lime-400"></i> Record</button>
+    <button onclick="switchTab('profiles')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-id-card text-lime-400"></i> Player Stats</button>
+    <button onclick="switchTab('awards')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-trophy text-amber-400"></i> Awards</button>
+    <button onclick="switchTab('manage')" class="nav-btn admin-only hidden shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-gear text-slate-400"></i> Roster</button>
+  </nav>
+
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-8">
     
     <!-- STANDINGS SECTION -->
