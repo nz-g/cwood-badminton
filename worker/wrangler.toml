@@ -1,0 +1,11 @@
+# Only needed if you deploy from the command line (npx wrangler deploy).
+# If you paste worker.mjs into the Cloudflare dashboard instead, you can ignore this file.
+name = "cwood-badminton-api"
+main = "worker.mjs"
+compatibility_date = "2025-06-01"
+
+# Secrets are NOT stored here. Set them with:
+#   npx wrangler secret put GITHUB_TOKEN
+#   npx wrangler secret put ADMIN_PASSCODE
+# Everything else has a sensible default inside worker.mjs (repo nz-g/cwood-badminton, branch main,
+# allowed website https://nz-g.github.io). Override with [vars] only if those change.
