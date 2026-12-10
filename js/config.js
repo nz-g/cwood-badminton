@@ -1,32 +1,17 @@
-var GH_OWNER = "nz-gitweb";
+// Where the public league data is READ from (data.json is public in this repo).
+var GH_OWNER = "nz-g";
 var GH_REPO = "cwood-badminton";
+var GH_BRANCH = "main";
 var GH_FILE_PATH = "data.json";
-var GH_LOG_DIR = "logs";
 
-var part1 = "Z2l0aHViX3BhdF8xMUNSWjVPQ0kwakNKQlJvUU9LNlZ1X3FGWGREV2";
-var part2 = "x0QTdwN2tTVnlLZVVBeTFYbk15M1ZHSzVCT3k4d2RmOUMxdUE3TjVITEdYTHVIS3Q3bkRo";
-
-function getGitHubToken() {
-  return atob(part1 + part2);
-}
+// Where changes are SAVED: the Cloudflare Worker that holds the GitHub token (see worker/README.md).
+// Replace REPLACE-ME with the address Cloudflare gives your Worker, e.g.
+//   https://cwood-badminton-api.your-name.workers.dev
+// No password or token belongs in this file: everything here is public.
+var API_URL = "https://cwood-badminton-api.REPLACE-ME.workers.dev";
 
 var INITIAL_ELO = 1000;
 var ELO_K = 32;
-
-var SEED_PLAYERS = [
-  { id: "p1", name: "Adam", ageBracket: "20-30" },
-  { id: "p2", name: "Paul", ageBracket: "30-40" },
-  { id: "p3", name: "Vince", ageBracket: "30-40" },
-  { id: "p4", name: "Truc", ageBracket: "20-30" },
-  { id: "p5", name: "Phil", ageBracket: "40-50" },
-  { id: "p6", name: "Max", ageBracket: "15-20" },
-  { id: "p7", name: "Jay", ageBracket: "30-40" },
-  { id: "p8", name: "Kylie", ageBracket: "20-30" },
-  { id: "p9", name: "Jessie", ageBracket: "30-40" },
-  { id: "p10", name: "Abe", ageBracket: "40-50" },
-  { id: "p11", name: "Logan", ageBracket: "15-20" },
-  { id: "p12", name: "Bruce", ageBracket: "60-70" }
-];
 
 window.state = {
   players: [],
@@ -34,6 +19,9 @@ window.state = {
   computedPlayers: [],
   computedRankings: {},
   isAdmin: false,
+  adminPass: null,
+  loaded: false,
+  saving: false,
   activeAgeGroup: "all",
   sortField: "elo",
   sortAsc: false,
