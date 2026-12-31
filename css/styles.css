@@ -11,3 +11,191 @@
   background: #334155;
   border-radius: 4px;
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Readability and touch layer. Tuned for tablets, also covers phones and desktop.
+   !important is needed because Tailwind's CDN adds its styles after this file.
+   To undo it all, delete everything from this comment down.
+   ------------------------------------------------------------------------------------------ */
+
+/* 1. Text: nothing smaller than 13px, and body text at 15-17px */
+.text-\[10px\] { font-size: 13px !important; line-height: 1.35 !important; }
+.text-\[11px\] { font-size: 14px !important; line-height: 1.45 !important; }
+.text-xs { font-size: 15px !important; line-height: 1.45 !important; }
+.text-sm { font-size: 17px !important; line-height: 1.45 !important; }
+.tracking-widest { letter-spacing: 0.05em !important; }
+
+/* 2. Contrast: lighter greys on the dark background */
+.text-slate-300 { color: #dbe3ee !important; }
+.text-slate-400 { color: #b8c4d6 !important; }
+.text-slate-500 { color: #9fadc2 !important; }
+
+/* 3. Touch targets */
+button { min-height: 44px; }
+select, input:not([type="hidden"]) { min-height: 48px; font-size: 17px !important; }
+thead button { min-height: 32px; }
+.fa-xmark { padding: 8px 12px; }
+#age-filter-buttons { gap: 8px !important; }
+#age-filter-buttons button { padding: 8px 14px !important; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #a3e635; outline-offset: 2px; }
+
+/* 4. Score form controls (the scoring screen itself is section 7) */
+#winner-score, #loser-score { padding: 0 !important; -moz-appearance: textfield; appearance: textfield; }
+#winner-score::-webkit-inner-spin-button, #loser-score::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* 5. Header */
+header .font-black { white-space: nowrap; }
+header .w-10 { flex-shrink: 0; }
+header button, #badge-view-mode { white-space: nowrap; }
+header nav { margin: 0 8px; }
+header nav > * { margin-left: 0 !important; }
+header nav .nav-btn { padding: 8px 7px !important; font-size: 15px !important; }
+.fa-shuttlecock::before { content: "\1F3F8"; }          /* this icon is not in the free icon set */
+.fa-shuttlecock { transform: none !important; }
+
+/* Tablets and small laptops: move the menu to its own row so nothing is squashed or cut off */
+@media (max-width: 1279px) {
+  header nav { display: none !important; }
+  header + nav { display: flex !important; justify-content: center; gap: 8px !important; }
+  header + nav .nav-btn { flex: 1 1 0; max-width: 220px; justify-content: center; white-space: nowrap; }
+  header + nav .nav-btn.hidden { display: none !important; }
+}
+
+/* Phones: icon above label, so every tab fits without sideways scrolling */
+@media (max-width: 639px) {
+  #badge-view-mode { display: none; }
+  header .font-black { white-space: normal; font-size: 17px !important; line-height: 1.15 !important; }
+  header .w-10 { width: 36px !important; height: 36px !important; }
+  header .w-10 .fa-solid { font-size: 18px; }
+  main { padding-left: 10px !important; padding-right: 10px !important; }
+  main .p-5, main .p-6 { padding: 14px !important; }
+  header > div { padding-left: 10px !important; padding-right: 10px !important; }
+  header button { padding-left: 10px !important; padding-right: 10px !important; font-size: 14px !important; }
+  header .fa-receipt { display: none; }
+  header .gap-3, header .gap-2 { gap: 6px !important; }
+  header + nav { gap: 4px !important; padding: 6px !important; }
+  header + nav .nav-btn { flex-direction: column; gap: 3px !important; padding: 6px 0 !important; font-size: 13px !important; letter-spacing: -0.02em; }
+  h2.text-2xl { font-size: 21px !important; line-height: 1.25 !important; }
+  table th, table td { padding: 12px 6px !important; }
+  table .text-xs, thead tr, thead button { font-size: 13px !important; }
+  table th:nth-child(3), table td:nth-child(3) { display: none; }   /* age bracket: use the filter above */
+}
+
+/* 6. Colour: deeper page, clearer cards, lime kept for actions and leaders, blue for the runner-up */
+body.bg-slate-900 { background: #0a111f !important; }
+.bg-slate-800 { background-color: #18243a !important; }
+.bg-slate-900, .bg-slate-900\/60, .bg-slate-900\/50, .bg-slate-900\/80 { background-color: #0f192b !important; }
+.border-slate-700 { border-color: #33455f !important; }
+.border-slate-700\/40, .border-slate-700\/60 { border-color: #26354c !important; }
+header, header + nav { background-color: #070d18 !important; }
+.font-mono { font-family: inherit !important; font-variant-numeric: tabular-nums; }
+#award-spotlight-grid .space-y-1 .text-lime-400, #awards-grid .space-y-1 .text-lime-400 { color: #eef3f9 !important; }
+#age-leaderboard-body tr:nth-child(even) { background-color: rgba(255, 255, 255, 0.025); }
+#age-leaderboard-body .text-base, #age-leaderboard-body .text-white { font-size: 18px; }
+.nav-btn[aria-current="page"] { background-color: #a3e635 !important; color: #0a111f !important; }
+.nav-btn[aria-current="page"] i { color: #0a111f !important; }
+
+/* 7. Scoring screen: fills the screen at any size; every size below is a share of the screen */
+#btn-menu { display: none; width: 48px; font-size: 24px; border-radius: 10px; color: #fff; }
+.scoring main { max-width: none !important; padding: 0 !important; }
+.scoring main > * { margin: 0 !important; }
+.scoring #section-record { max-width: none; }
+.scoring #section-record > * { margin: 0 !important; }
+.scoring .record-title { display: none; }
+.scoring #section-record > div:last-child {
+  min-height: calc(100vh - 65px); min-height: calc(var(--app-h, 100vh) - 65px);
+  display: flex; border: 0; border-radius: 0; box-shadow: none; background: transparent !important;
+  padding: 1.6vmin !important;
+}
+.scoring #match-form { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 1500px; margin: 0 auto; }
+.scoring #match-form > * { margin: 0 !important; }
+.scoring .teams { flex: 1; display: grid; grid-template-columns: 1fr 1fr !important; gap: 1.6vmin !important; }
+.team { border-radius: 16px; padding: 14px; border: 2px solid; }
+.team-win { background: #17270f; border-color: #5c8a1c; }
+.team-lose { background: #0e2438; border-color: #2a6a96; }
+.team-lose .text-slate-300, #loser-score { color: #7dd3fc !important; }
+.scoring .team { display: flex; flex-direction: column; padding: 1.8vmin; min-width: 0; }
+.scoring .team > * { margin: 0 !important; }
+.scoring .team > div:first-child span { font-size: 18px !important; font-size: clamp(16px, 3.2vmin, 28px) !important; }
+.scoring .pickers { flex: 2 1 0; display: flex; flex-direction: column; margin-top: 1.2vmin !important; }
+.scoring .pickers select {
+  flex: 1 1 0; min-height: 52px; max-height: 150px; margin: 0 0 1.2vmin !important; padding: 0 12px !important;
+  font-size: 20px !important; font-size: clamp(18px, 3.6vmin, 32px) !important; font-weight: 600;
+}
+.scoring .score { flex: 3 1 0; display: flex; flex-direction: column; padding: 0; }
+.scoring .score label { margin: 0; }
+.scoring .score-row { flex: 1; align-items: stretch; gap: 1.2vmin !important; }
+.scoring .score-row button, .scoring .score-row input {
+  width: auto !important; height: auto !important; min-width: 0; min-height: 72px; border-radius: 14px;
+}
+.scoring .score-row button {
+  flex: 1 1 0; background: #223350 !important; border-color: #48618a !important; color: #fff;
+  font-size: 40px !important; font-size: clamp(32px, 8vmin, 72px) !important; line-height: 1; touch-action: manipulation;
+}
+.scoring .score-row button:active { background: #a3e635 !important; color: #0a111f; }
+.scoring .score-row input {
+  flex: 1.5 1 0; font-size: 60px !important; font-size: clamp(44px, 13vmin, 120px) !important; font-weight: 800; line-height: 1;
+}
+.scoring #match-form button[type="submit"] {
+  margin-top: 1.6vmin !important; min-height: 60px; height: 11vh; max-height: 110px;
+  font-size: 24px !important; font-size: clamp(20px, 4vmin, 36px) !important;
+}
+button[type="submit"]:disabled { cursor: default; }
+.saving button[type="submit"] { background: #fbbf24 !important; color: #0a111f !important; }
+button[type="submit"].saved { background: #ffffff !important; color: #0a111f !important; }
+.spinner {
+  display: inline-block; width: 0.9em; height: 0.9em; vertical-align: -0.1em; margin-right: 0.25em;
+  border: 3px solid rgba(10, 17, 31, 0.25); border-top-color: #0a111f; border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Edits and deletes have no submit button, so show a label */
+body.saving:not(.scoring)::after {
+  content: "Saving..."; position: fixed; z-index: 70; bottom: 20px; left: 50%; transform: translateX(-50%);
+  padding: 14px 26px; border-radius: 12px; background: #fbbf24; color: #0a111f; font-size: 18px; font-weight: 700;
+}
+#submit-success-banner {
+  position: fixed; z-index: 60; top: 6px; left: 10px; right: 10px; max-width: 900px; margin: 0 auto !important;
+  min-height: 54px; background: #a3e635 !important; border-color: #a3e635 !important; font-weight: 700;
+}
+#submit-success-banner, #submit-success-banner * { color: #0a111f !important; }
+
+/* The menu folds into the hamburger while scoring (wide desktops keep the normal menu) */
+@media (max-width: 1279px) {
+  .scoring #btn-menu { display: inline-flex; align-items: center; justify-content: center; margin-left: -8px; }
+  .scoring header + nav { display: none !important; }
+  .scoring.menu-open header + nav {
+    display: flex !important; flex-direction: column; justify-content: flex-start; position: fixed; top: 64px; left: 0; width: 280px;
+    padding: 10px !important; border: 1px solid #33455f; border-radius: 0 0 14px 0; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+  }
+  .scoring.menu-open header + nav .nav-btn {
+    flex: none; flex-direction: row; max-width: none; justify-content: flex-start; min-height: 56px; gap: 12px !important;
+    padding: 0 16px !important; font-size: 19px !important;
+  }
+}
+
+/* Tablets held upright: score on top, wide - and + underneath */
+@media (min-width: 560px) and (orientation: portrait) {
+  .scoring .score-row { flex-wrap: wrap; }
+  .scoring .score-row input { order: -1; flex: 1 0 100%; height: calc(60% - 1.2vmin) !important; font-size: clamp(44px, 19vmin, 170px) !important; }
+  .scoring .score-row button { flex: 1 1 0; height: 40% !important; }
+}
+
+/* Room for the age filters on their own line under the heading */
+@media (max-width: 1279px) {
+  #section-leaderboard .sm\:flex-row { flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; }
+}
+
+/* Phones held upright: teams stacked, the two player boxes side by side */
+@media (max-width: 559px) {
+  .scoring .brand-mark { display: none; }
+  .scoring .teams { grid-template-columns: 1fr !important; }
+  .scoring .pickers { flex: 0 0 auto; flex-direction: row; }
+  .scoring .pickers select { min-width: 0; height: 56px; padding: 0 6px !important; font-size: 17px !important; }
+  .scoring .pickers select + select { margin-left: 8px !important; }
+}
+
+@media (max-width: 379px) {
+  header .font-black { font-size: 14px !important; }
+  .scoring #btn-menu { width: 40px; }
+  header button { padding-left: 8px !important; padding-right: 8px !important; }
+}

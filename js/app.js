@@ -59,8 +59,23 @@ function handleMatchSubmit(e) {
       document.getElementById('match-form').reset();
       document.getElementById('winner-score').value = 21;
       document.getElementById('loser-score').value = 0;
+      showSavedOnButton();
       return true;
     });
+}
+
+// Confirms on the button itself; the short lock also absorbs an accidental second tap.
+function showSavedOnButton() {
+  let btn = document.querySelector('#match-form button[type="submit"]');
+  let idle = btn.innerHTML;
+  btn.innerHTML = '&#10003; Saved';
+  btn.classList.add('saved');
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.classList.remove('saved');
+    btn.disabled = false;
+    btn.innerHTML = idle;
+  }, 1500);
 }
 
 function editMatchScore(matchId) {
@@ -196,8 +211,13 @@ function handleAdminLogin(e) {
   e.preventDefault();
   let input = document.getElementById('admin-pass-input');
   let pass = input.value;
+  if (window.state.saving) return Promise.resolve(false);
+  window.state.saving = true;
+  setSavingUi(true, 'Checking...');
   return callApi('/login', { passcode: pass })
     .then(function () {
+      window.state.saving = false;
+      setSavingUi(false);
       window.state.isAdmin = true;
       window.state.adminPass = pass;
       input.value = '';
@@ -212,24 +232,21 @@ function handleAdminLogin(e) {
       return true;
     })
     .catch(function (err) {
+      window.state.saving = false;
+      setSavingUi(false);
       alert(err && err.status === 401 ? "Incorrect passcode!" : friendlyError(err));
       return false;
     });
 }
 
+// A shared tablet left on another page returns to scoring after 5 idle minutes.
+// It never clears the form: a half-entered game stays exactly as it was.
+var IDLE_RETURN_MS = 5 * 60 * 1000;
 var inactivityTimer;
 function resetInactivityTimer() {
   clearTimeout(inactivityTimer);
-  if (window.state.isAdmin) {
-    inactivityTimer = setTimeout(() => {
-      switchTab('record');
-      document.getElementById('match-form').reset();
-      document.getElementById('winner-score').value = 21;
-      document.getElementById('loser-score').value = 0;
-      document.getElementById('submit-success-banner').classList.add('hidden');
-    }, 60000);
-  }
+  if (window.state.isAdmin) inactivityTimer = setTimeout(() => switchTab('record'), IDLE_RETURN_MS);
 }
-['click', 'touchstart', 'mousemove'].forEach(evt => window.addEventListener(evt, resetInactivityTimer));
+['click', 'touchstart', 'mousemove', 'keydown', 'scroll'].forEach(evt => window.addEventListener(evt, resetInactivityTimer));
 
 window.onload = initData;

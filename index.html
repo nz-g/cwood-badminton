@@ -98,7 +98,8 @@
   <header class="bg-slate-950/80 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 flex items-center justify-between h-16">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-lime-400 to-emerald-500 flex items-center justify-center text-slate-950 font-black text-xl">
+        <button id="btn-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="main-menu"><i class="fa-solid fa-bars"></i></button>
+        <div class="brand-mark w-10 h-10 rounded-xl bg-gradient-to-tr from-lime-400 to-emerald-500 flex items-center justify-center text-slate-950 font-black text-xl">
           <i class="fa-solid fa-shuttlecock text-slate-950 rotate-45"></i>
         </div>
         <span class="font-black text-lg sm:text-xl tracking-tight text-white">Cwood Smash <span class="text-lime-400">Lab</span></span>
@@ -121,7 +122,7 @@
   </header>
 
   <!-- Phone / small-screen navigation (the desktop nav above is hidden below the md breakpoint) -->
-  <nav class="md:hidden sticky top-16 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800 flex overflow-x-auto gap-1 px-2 py-2">
+  <nav id="main-menu" class="md:hidden sticky top-16 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800 flex overflow-x-auto gap-1 px-2 py-2">
     <button onclick="switchTab('leaderboard')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-ranking-star text-lime-400"></i> Standings</button>
     <button onclick="switchTab('record')" class="nav-btn admin-only hidden shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-clipboard-check text-lime-400"></i> Record</button>
     <button onclick="switchTab('profiles')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 flex items-center gap-1.5"><i class="fa-solid fa-id-card text-lime-400"></i> Player Stats</button>
@@ -134,22 +135,11 @@
     <!-- STANDINGS SECTION -->
     <section id="section-leaderboard" class="space-y-8">
       
-      <!-- Award Leaders Spotlight -->
-      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-6">
-        <div class="flex items-center justify-between border-b border-slate-700 pb-3">
-          <h2 class="text-2xl font-extrabold text-white flex items-center gap-2">
-            <i class="fa-solid fa-trophy text-amber-400"></i> Award Leaders Spotlight & Top Rankings
-          </h2>
-          <button onclick="switchTab('awards')" class="text-xs text-lime-400 font-bold hover:underline">View All Details &rarr;</button>
-        </div>
-        <div id="award-spotlight-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-      </div>
-
       <!-- AGE BRACKET ELO LEADERBOARDS -->
       <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-700 pb-3 gap-2">
           <h2 class="text-2xl font-extrabold text-white flex items-center gap-2">
-            <i class="fa-solid fa-users text-teal-400"></i> Elo Rankings by Age Bracket
+            <i class="fa-solid fa-users text-teal-400"></i> Player Rankings
           </h2>
           <div id="age-filter-buttons" class="flex flex-wrap gap-1.5"></div>
         </div>
@@ -158,9 +148,9 @@
           <table class="w-full text-left">
             <thead>
               <tr class="bg-slate-900 text-xs font-bold text-slate-400 uppercase border-b border-slate-700">
-                <th class="py-3 px-4 text-center">Group Rank</th>
+                <th class="py-3 px-4 text-center">Rank</th>
                 <th class="py-3 px-4">Player</th>
-                <th class="py-3 px-4 text-center">Age Bracket</th>
+                <th class="py-3 px-4 text-center">Age</th>
                 <th class="py-3 px-4 text-center">
                   <button type="button" onclick="setLeaderboardSort('elo')" class="inline-flex items-center gap-1 hover:text-lime-400 uppercase">
                     Elo Rating <span id="sort-icon-elo" class="text-[10px] text-lime-400">↓</span>
@@ -185,6 +175,17 @@
         </div>
       </div>
 
+      <!-- Award Leaders Spotlight -->
+      <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+          <h2 class="text-2xl font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-trophy text-amber-400"></i> Award Leaders
+          </h2>
+          <button onclick="switchTab('awards')" class="text-xs text-lime-400 font-bold hover:underline">View All Details &rarr;</button>
+        </div>
+        <div id="award-spotlight-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+
     </section>
 
     <!-- RECORD MATCH SECTION -->
@@ -197,7 +198,7 @@
       </div>
 
       <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-5">
-        <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+        <div class="record-title flex items-center justify-between border-b border-slate-700 pb-3">
           <div class="flex items-center gap-2.5">
             <div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-bold border border-emerald-500/40">
               <i class="fa-solid fa-check"></i>
@@ -210,46 +211,46 @@
         </div>
 
         <form id="match-form" onsubmit="handleMatchSubmit(event)" class="space-y-5">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="teams grid grid-cols-1 md:grid-cols-2 gap-5">
             
             <!-- WINNING TEAM -->
-            <div class="space-y-3">
+            <div class="team team-win space-y-3">
               <div class="flex justify-between items-center">
                 <span class="text-xs font-black text-lime-400 uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-crown text-amber-400"></i> WINNER</span>
               </div>
               
-              <div class="space-y-2">
-                <select id="t1p1" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:border-lime-400 focus:outline-none"></select>
-                <select id="t1p2" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:border-lime-400 focus:outline-none"></select>
+              <div class="pickers space-y-2">
+                <select id="t1p1" aria-label="Winner, player 1" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:border-lime-400 focus:outline-none"></select>
+                <select id="t1p2" aria-label="Winner, player 2" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:border-lime-400 focus:outline-none"></select>
               </div>
 
-              <div class="pt-2 text-center">
+              <div class="score pt-2 text-center">
                 <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Score</label>
-                <div class="flex items-center justify-center gap-2">
-                  <button type="button" onclick="adjustWinnerScore(-1)" class="w-8 h-8 bg-slate-900 border border-slate-700 rounded-lg text-sm font-bold hover:bg-slate-700">-</button>
-                  <input type="number" id="winner-score" value="21" min="21" max="30" class="w-14 bg-slate-900 border border-slate-700 rounded text-center py-1.5 font-mono font-bold text-lime-400 text-base">
-                  <button type="button" onclick="adjustWinnerScore(1)" class="w-8 h-8 bg-slate-900 border border-slate-700 rounded-lg text-sm font-bold hover:bg-slate-700">+</button>
+                <div class="score-row flex items-center justify-center gap-2">
+                  <button type="button" onclick="adjustWinnerScore(-1)" aria-label="Winner score down" class="w-8 h-8 bg-slate-900 border border-slate-700 rounded-lg text-sm font-bold hover:bg-slate-700">&minus;</button>
+                  <input type="number" inputmode="numeric" aria-label="Winner score" id="winner-score" value="21" min="21" max="30" class="w-14 bg-slate-900 border border-slate-700 rounded text-center py-1.5 font-mono font-bold text-lime-400 text-base">
+                  <button type="button" onclick="adjustWinnerScore(1)" aria-label="Winner score up" class="w-8 h-8 bg-slate-900 border border-slate-700 rounded-lg text-sm font-bold hover:bg-slate-700">+</button>
                 </div>
               </div>
             </div>
 
             <!-- RUNNER-UP TEAM -->
-            <div class="space-y-3">
+            <div class="team team-lose space-y-3">
               <div class="flex justify-between items-center">
                 <span class="text-xs font-black text-slate-300 uppercase tracking-wider">RUNNER-UP</span>
               </div>
 
-              <div class="space-y-2">
-                <select id="t2p1" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:border-lime-400 focus:outline-none"></select>
-                <select id="t2p2" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:border-lime-400 focus:outline-none"></select>
+              <div class="pickers space-y-2">
+                <select id="t2p1" aria-label="Runner-up, player 1" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:border-lime-400 focus:outline-none"></select>
+                <select id="t2p2" aria-label="Runner-up, player 2" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white focus:border-lime-400 focus:outline-none"></select>
               </div>
 
-              <div class="pt-2 text-center">
+              <div class="score pt-2 text-center">
                 <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Score</label>
-                <div class="flex items-center justify-center gap-2">
-                  <button type="button" onclick="adjustLoserScore(-1)" class="w-8 h-8 bg-slate-900 border border-slate-700 rounded-lg text-sm font-bold hover:bg-slate-700">-</button>
-                  <input type="number" id="loser-score" value="0" min="0" max="29" class="w-14 bg-slate-900 border border-slate-700 rounded text-center py-1.5 font-mono font-bold text-teal-400 text-base">
-                  <button type="button" onclick="adjustLoserScore(1)" class="w-8 h-8 bg-slate-900 border border-slate-700 rounded-lg text-sm font-bold hover:bg-slate-700">+</button>
+                <div class="score-row flex items-center justify-center gap-2">
+                  <button type="button" onclick="adjustLoserScore(-1)" aria-label="Runner-up score down" class="w-8 h-8 bg-slate-900 border border-slate-700 rounded-lg text-sm font-bold hover:bg-slate-700">&minus;</button>
+                  <input type="number" inputmode="numeric" aria-label="Runner-up score" id="loser-score" value="0" min="0" max="29" class="w-14 bg-slate-900 border border-slate-700 rounded text-center py-1.5 font-mono font-bold text-teal-400 text-base">
+                  <button type="button" onclick="adjustLoserScore(1)" aria-label="Runner-up score up" class="w-8 h-8 bg-slate-900 border border-slate-700 rounded-lg text-sm font-bold hover:bg-slate-700">+</button>
                 </div>
               </div>
             </div>
@@ -314,5 +315,6 @@
   <script src="js/github.js"></script>
   <script src="js/render.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/ui.js"></script>
 </body>
 </html>
