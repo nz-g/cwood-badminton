@@ -35,14 +35,30 @@ function showLoadError(message) {
   el.appendChild(btn);
 }
 
+function fetchJson(url, opts) {
+  return fetch(url, opts).then(function (res) {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  });
+}
+
+// raw.githubusercontent.com can serve a copy up to 5 minutes old (it ignores "?t=..."), which made
+// just-recorded matches vanish on refresh. GitHub's API is at most about a minute behind, so ask it
+// first. It allows 60 anonymous reads an hour per network, so fall back to the raw copy if it refuses.
+function fetchLeagueData() {
+  var repoPath = GH_OWNER + "/" + GH_REPO;
+  return fetchJson("https://api.github.com/repos/" + repoPath + "/contents/" + GH_FILE_PATH + "?ref=" + GH_BRANCH, {
+    headers: { "Accept": "application/vnd.github.raw+json" },
+    cache: "no-store"
+  }).catch(function () {
+    return fetchJson("https://raw.githubusercontent.com/" + repoPath + "/" + GH_BRANCH + "/" + GH_FILE_PATH + "?t=" + Date.now());
+  });
+}
+
 // If the league data cannot be loaded we show an error and an empty board. We never fall back to
 // placeholder data, because anything shown (or saved) from it would be wrong.
 function initData() {
-  return fetch("https://raw.githubusercontent.com/" + GH_OWNER + "/" + GH_REPO + "/" + GH_BRANCH + "/" + GH_FILE_PATH + "?t=" + Date.now())
-    .then(function (res) {
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
-    })
+  return fetchLeagueData()
     .then(function (data) {
       if (!data || !Array.isArray(data.players) || !Array.isArray(data.matches)) throw new Error("Unexpected data format");
       applyData(data);
