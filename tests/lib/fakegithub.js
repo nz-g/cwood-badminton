@@ -17,6 +17,8 @@ class FakeGitHub {
     this.validTokens = new Set();
     this.latency = 0;            // ms of delay on every request
     this.rawDown = false;        // simulate raw.githubusercontent failing (offline / 429 / 5xx)
+    this.rawStale = null;        // text the raw CDN keeps serving after newer commits (5-minute cache)
+    this.apiLimited = false;     // simulate the anonymous API rate limit (403)
     this.failPut = 0;            // number of upcoming PUTs to answer with HTTP 500
     this.forceConflict = 0;      // number of upcoming PUTs to answer 409 regardless of sha
     this.puts = [];              // log of accepted writes: {path, message, authHeader}
@@ -40,11 +42,17 @@ class FakeGitHub {
       const m = u.pathname.split('/').filter(Boolean);               // owner, repo, branch, ...path
       const path = m.slice(3).join('/');
       if (!this.files[path]) return new Response('404: Not Found', { status: 404 });
-      return new Response(this.files[path].text, { status: 200 });
+      return new Response(this.rawStale !== null ? this.rawStale : this.files[path].text, { status: 200 });
     }
 
     if (u.hostname === 'api.github.com') {
       const auth = (opts.headers && (opts.headers.Authorization || opts.headers.authorization)) || '';
+      if (!auth && method === 'GET') {                                // anonymous read of a public repo
+        if (this.rawDown) throw new TypeError('Failed to fetch');
+        if (this.apiLimited) return Response.json({ message: 'API rate limit exceeded' }, { status: 403 });
+        const f = this.files[decodeURIComponent(u.pathname.split('/contents/')[1] || '')];
+        return f ? new Response(f.text, { status: 200 }) : Response.json({ message: 'Not Found' }, { status: 404 });
+      }
       this.authHeaders.push(auth);
       const tok = auth.replace(/^(token|Bearer)\s+/i, '');
       if (!this.validTokens.has(tok)) return Response.json({ message: 'Bad credentials' }, { status: 401 });

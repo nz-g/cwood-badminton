@@ -47,7 +47,7 @@ test('SEC: no GitHub credentials are shipped to browsers (any served file, any e
       if (f.isDirectory()) { walk(p); continue; }
       if (!/\.(html|js|json|css|md)$/.test(f.name)) continue;
       const s = fs.readFileSync(p, 'utf8');
-      if (/github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,}|Z2l0aHViX3BhdF|getGitHubToken|api\.github\.com/.test(s)) hits.push(path.relative(ROOT, p));
+      if (/github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,}|Z2l0aHViX3BhdF|getGitHubToken|["']?Authorization["']?\s*:|method:\s*["'](PUT|PATCH|DELETE)["']/i.test(s)) hits.push(path.relative(ROOT, p));
     }
   })(ROOT);
   assert.deepEqual(hits, [], 'files containing a token, a token decoder, or direct GitHub write calls: ' + hits.join(', '));
@@ -273,4 +273,50 @@ test('USABILITY: Player Stats and Awards pages are reachable from a phone-sized 
   });
   const missing = ['profiles', 'awards', 'leaderboard'].filter(t => !phoneVisible(t));
   assert.deepEqual(missing, [], 'no on-screen way to reach these tabs below the md breakpoint: ' + missing.join(', '));
+});
+
+// ───────────────────────── freshness ─────────────────────────
+T_('FRESH: matches survive a refresh even while the raw CDN still serves an old copy', async ({ fake, client }) => {
+  const u = await client(); await u.login();
+  await u.record(T('Adam', 'Paul'), T('Vince', 'Truc'), 21, 15);
+  fake.rawStale = fake.text('data.json');                               // CDN caches the one-match version
+  await u.record(T('Adam', 'Paul'), T('Vince', 'Truc'), 21, 10);
+  await u.record(T('Vince', 'Truc'), T('Adam', 'Paul'), 21, 19);
+  const visitor = await client();
+  assert.equal(visitor.state().matches.length, 3);
+  assert.equal(visitor.leaderboard().find(r => r[1] === 'Adam')[4], '3', 'standings count all three');
+});
+T_('FRESH: falls back to the raw copy when the API limit is reached', async ({ fake, client }) => {
+  const admin = await client(); await admin.login();
+  await admin.record(T('Adam', 'Paul'), T('Vince', 'Truc'), 21, 15);
+  fake.apiLimited = true;
+  const visitor = await client();
+  assert.equal(visitor.state().loaded, true);
+  assert.equal(visitor.state().matches.length, 1);
+});
+
+// ───────────────────────── feedback while saving ─────────────────────────
+T_('SAVE: the button says Saving at once, locks, then confirms; a double tap records one match', async ({ fake, client }) => {
+  const u = await client(); await u.login();
+  const btn = u.w.document.querySelector('#match-form button[type="submit"]');
+  fake.latency = 30;
+  u.selectTeams(T('Adam', 'Paul'), T('Vince', 'Truc')); u.$('winner-score').value = 21; u.$('loser-score').value = 9;
+  const ev = { preventDefault() {} };
+  const first = u.w.handleMatchSubmit(ev); const second = u.w.handleMatchSubmit(ev);
+  assert.match(btn.textContent, /Saving/); assert.equal(btn.disabled, true);
+  await Promise.all([first, second]);
+  assert.match(btn.textContent, /Saved/);
+  await u.settle();
+  assert.equal(matchesOf(fake).length, 1);
+  await sleep(1600);
+  assert.match(btn.textContent, /Submit Match Score/); assert.equal(btn.disabled, false);
+});
+T_('IDLE: going idle returns to scoring without clearing a half-entered game', async ({ client }) => {
+  const u = await client(); await u.login();
+  u.w.eval('IDLE_RETURN_MS = 40');
+  u.selectTeams(T('Adam', 'Paul'), T('Vince', 'Truc')); u.$('loser-score').value = 17;
+  u.w.switchTab('awards'); u.w.resetInactivityTimer();
+  await sleep(120);
+  assert.equal(u.$('section-record').classList.contains('hidden'), false);
+  assert.equal(u.$('t1p1').value, T('Adam')[0]); assert.equal(u.$('loser-score').value, '17');
 });
