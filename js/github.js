@@ -99,13 +99,22 @@ function callApi(path, body) {
 
 function friendlyError(err) {
   if (err && err.status !== undefined) return err.message;
-  return "Couldn't reach the server. Nothing was saved. Check your connection and try again.";
+  // The connection may have dropped after the server saved, so do not claim either way.
+  return "Lost the connection before the save was confirmed. Check your connection, refresh, and look in Game History before entering it again.";
 }
 
-function setSavingUi(on) {
+// Locks every submit button straight away and says what is happening, so nobody taps twice.
+function setSavingUi(on, label) {
+  document.body.classList.toggle("saving", on);
   document.querySelectorAll("form button[type='submit']").forEach(function (b) {
     b.disabled = on;
-    b.classList.toggle("opacity-60", on);
+    if (on) {
+      if (b.idleHtml === undefined) b.idleHtml = b.innerHTML;
+      b.innerHTML = '<span class="spinner"></span> ' + (label || "Saving...");
+    } else if (b.idleHtml !== undefined) {
+      b.innerHTML = b.idleHtml;
+      b.idleHtml = undefined;
+    }
   });
 }
 
