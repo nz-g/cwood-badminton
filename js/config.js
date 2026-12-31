@@ -8,7 +8,7 @@ var GH_FILE_PATH = "data.json";
 // Replace REPLACE-ME with the address Cloudflare gives your Worker, e.g.
 //   https://cwood-badminton-api.your-name.workers.dev
 // No password or token belongs in this file: everything here is public.
-var API_URL = "https://cwood-badminton-api.REPLACE-ME.workers.dev";
+var API_URL = "https://cwood-badminton-api2.zinner-nicholas.workers.dev";
 
 var INITIAL_ELO = 1000;
 var ELO_K = 32;
