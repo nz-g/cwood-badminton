@@ -1,4 +1,4 @@
-// Presentation only: menu, current-tab highlight, full-screen scoring, compact standings. No league data is changed here.
+// Presentation only: menu, current-tab highlight, full-screen scoring, rankings card. No league data is changed here.
 (function () {
   var TABS = ['leaderboard', 'record', 'profiles', 'awards', 'manage'];
   var body = document.body;
@@ -60,61 +60,98 @@
     }).observe(banner, { attributes: true, childList: true, subtree: true });
   }
 
-  // ---- Compact standings: top few players, a "Show all" button, and one age dropdown ----
-  var TOP = 5;
-  var showAll = false;
-  var rows = document.getElementById('age-leaderboard-body');
+  // ---- Standings: player rankings are the first card in the awards grid ----
+  // "View all" swaps the grid for the full sortable table. Both follow the same age choice.
+  var section = document.getElementById('section-leaderboard');
+  var grid = document.getElementById('award-spotlight-grid');
+  var tablePanel = section.children[0];
+  var cardsPanel = section.children[1];
   var ageButtons = document.getElementById('age-filter-buttons');
+  var ageSelects = [];
 
-  var ageSelect = document.createElement('select');
-  ageSelect.setAttribute('aria-label', 'Age group');
-  ageSelect.className = 'bg-slate-900 border border-slate-700 rounded-lg px-3 text-white shrink-0';
-  AGE_GROUPS.forEach(function (g) { ageSelect.add(new Option(g.label, g.id)); });
-  ageSelect.addEventListener('change', function () { showAll = false; setAgeGroupFilter(ageSelect.value); });
+  function ageSelect() {
+    var sel = document.createElement('select');
+    sel.setAttribute('aria-label', 'Age group');
+    sel.className = 'bg-slate-900 border border-slate-700 rounded-lg px-2 text-white shrink-0';
+    AGE_GROUPS.forEach(function (g) { sel.add(new Option(g.label, g.id)); });
+    sel.addEventListener('change', function () {
+      ageSelects.forEach(function (o) { o.value = sel.value; });
+      setAgeGroupFilter(sel.value);
+      fillCard();
+    });
+    ageSelects.push(sel);
+    return sel;
+  }
+
+  function showTable(on) {
+    tablePanel.classList.toggle('hidden', !on);
+    cardsPanel.classList.toggle('hidden', on);
+    window.scrollTo(0, 0);
+  }
+
+  var card = document.createElement('div');
+  card.className = 'bg-slate-900/60 border border-slate-700 rounded-2xl p-5 shadow-xl';
+  card.innerHTML =
+    '<div class="flex items-center justify-between mb-2">' +
+      '<div class="flex items-center gap-2"><span class="text-2xl">&#127992;</span><h3 class="text-base font-black text-white">Player Rankings</h3></div>' +
+      '<button type="button" class="text-[11px] text-lime-400 font-bold hover:underline">View all</button>' +
+    '</div>' +
+    '<div class="age-slot flex items-center justify-between gap-2"><span class="text-[11px] text-slate-400">Ranked by Elo rating.</span></div>' +
+    '<div class="ranking-body"></div>';
+  card.querySelector('button').addEventListener('click', function () { showTable(true); });
+  card.querySelector('.age-slot').appendChild(ageSelect());
+
+  function elo(p) { return Math.round(p.elo); }
+
+  function fillCard() {
+    var age = window.state.activeAgeGroup;
+    var list = window.state.computedPlayers.filter(function (p) { return p.matches > 0 && (age === 'all' || p.ageBracket === age); });
+    var box = card.querySelector('.ranking-body');
+    if (!list.length) {
+      box.innerHTML = '<div class="text-xs text-slate-500 py-6 text-center">No games played in this age group yet</div>';
+      return;
+    }
+    var leaders = list.filter(function (p) { return elo(p) === elo(list[0]); });
+    var rest = list.slice(leaders.length, leaders.length + 10);
+    box.innerHTML =
+      '<div class="bg-gradient-to-r from-amber-500/20 to-lime-500/20 border border-amber-500/40 rounded-xl p-3 flex justify-between items-center gap-3 my-3">' +
+        '<div><span class="text-[10px] font-bold text-amber-400 uppercase tracking-widest block"><i class="fa-solid fa-crown"></i> ' + (leaders.length > 1 ? 'Joint Leaders' : 'Current Leader') + '</span>' +
+        '<span class="text-base font-black text-white">' + leaders.map(function (p) { return esc(p.name); }).join(', ') + '</span></div>' +
+        '<span class="text-lime-400 font-mono font-black text-lg">' + elo(list[0]) + '</span>' +
+      '</div>' +
+      '<div class="space-y-1 mt-3">' + rest.map(function (p) {
+        var rank = list.filter(function (o) { return elo(o) > elo(p); }).length + 1;
+        return '<div class="flex justify-between text-xs py-1 border-b border-slate-700/40">' +
+          '<span class="text-slate-300">' + rank + '. ' + esc(p.name) + ' <span class="text-slate-500">' + p.wins + '-' + p.losses + '</span></span>' +
+          '<span class="text-lime-400 font-mono font-bold">' + elo(p) + '</span></div>';
+      }).join('') + '</div>';
+  }
+
+  // The awards grid is redrawn after every load or save, so put the card back in front each time.
+  function placeCard() {
+    if (grid.firstElementChild === card) return;
+    fillCard();
+    grid.insertBefore(card, grid.firstElementChild);
+  }
+
+  cardsPanel.querySelector('h2').lastChild.textContent = ' Rankings & Awards';
+  grid.className = 'grid grid-cols-1 min-[560px]:grid-cols-2 lg:grid-cols-3 gap-4';
   ageButtons.classList.add('hidden');
   ageButtons.parentNode.classList.remove('flex-col', 'sm:flex-row');
   ageButtons.parentNode.classList.add('items-center');
-  ageButtons.parentNode.appendChild(ageSelect);
-
-  var moreBtn = document.createElement('button');
-  moreBtn.type = 'button';
-  moreBtn.className = 'w-full bg-slate-900 border border-slate-700 rounded-lg text-lime-400 font-bold text-sm !mt-2';
-  moreBtn.addEventListener('click', function () { showAll = !showAll; compactRows(); });
-  rows.closest('table').parentNode.insertAdjacentElement('afterend', moreBtn);
-
-  // Wide screens: rankings on the left, awards on the right, so both show without scrolling.
-  // (A wrapper, because the section itself is shown and hidden by switchTab.)
-  var section = document.getElementById('section-leaderboard');
-  var columns = document.createElement('div');
-  columns.className = 'space-y-8 min-[900px]:space-y-0 min-[900px]:grid min-[900px]:grid-cols-2 min-[900px]:gap-4 min-[900px]:items-start';
-  while (section.firstElementChild) columns.appendChild(section.firstElementChild);
-  section.appendChild(columns);
-  Array.prototype.forEach.call(columns.children, function (card) { card.classList.add('min-w-0'); });
-  document.getElementById('award-spotlight-grid').className = 'grid grid-cols-1 md:grid-cols-2 min-[900px]:grid-cols-1 xl:grid-cols-2 gap-4';
-
-  // Half-width table: tighter cells, and no age column until there is room (the dropdown covers it).
-  function fitCells(tr) {
-    Array.prototype.forEach.call(tr.cells, function (cell, i) {
-      cell.classList.add('min-[900px]:!px-2');
-      if (i === 2 && tr.cells.length > 1) cell.classList.add('min-[900px]:max-xl:hidden');
-    });
-  }
-  fitCells(rows.closest('table').tHead.rows[0]);
-
-  function compactRows() {
-    var all = rows.querySelectorAll('tr');
-    all.forEach(function (tr, i) {
-      tr.classList.toggle('hidden', !showAll && i >= TOP);
-      Array.prototype.forEach.call(tr.cells, function (td) { td.classList.add('!py-2'); });
-      fitCells(tr);
-    });
-    moreBtn.classList.toggle('hidden', all.length <= TOP);
-    moreBtn.textContent = showAll ? 'Show top ' + TOP + ' only' : 'Show all ' + all.length + ' players';
-    moreBtn.setAttribute('aria-expanded', String(showAll));
-  }
-  // The table is redrawn after every save, sort or filter; shorten it again each time.
-  if (window.MutationObserver) new MutationObserver(compactRows).observe(rows, { childList: true });
-  compactRows();
+  ageButtons.parentNode.appendChild(ageSelect());
+  var back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'bg-slate-900 border border-slate-700 rounded-lg text-lime-400 font-bold text-sm px-4';
+  back.innerHTML = '&larr; Back to rankings &amp; awards';
+  back.addEventListener('click', function () { showTable(false); });
+  tablePanel.insertBefore(back, tablePanel.firstChild);
+  section.classList.remove('space-y-8');
+  if (window.MutationObserver) new MutationObserver(placeCard).observe(grid, { childList: true });
+  placeCard();
+  showTable(false);
+  // Tapping a menu tab always starts from the cards.
+  document.querySelectorAll('.nav-btn').forEach(function (b) { b.addEventListener('click', function () { showTable(false); }); });
 
   syncHeight();
   syncTab();
