@@ -1,4 +1,4 @@
-// Presentation only: menu, current-tab highlight, full-screen scoring. No league data is changed here.
+// Presentation only: menu, current-tab highlight, full-screen scoring, compact standings. No league data is changed here.
 (function () {
   var TABS = ['leaderboard', 'record', 'profiles', 'awards', 'manage'];
   var body = document.body;
@@ -59,6 +59,63 @@
       if (!banner.classList.contains('hidden')) bannerTimer = setTimeout(function () { banner.classList.add('hidden'); }, 8000);
     }).observe(banner, { attributes: true, childList: true, subtree: true });
   }
+
+  // ---- Compact standings: top few players, a "Show all" button, and one age dropdown ----
+  var TOP = 5;
+  var showAll = false;
+  var rows = document.getElementById('age-leaderboard-body');
+  var ageButtons = document.getElementById('age-filter-buttons');
+
+  var ageSelect = document.createElement('select');
+  ageSelect.setAttribute('aria-label', 'Age group');
+  ageSelect.className = 'bg-slate-900 border border-slate-700 rounded-lg px-3 text-white shrink-0';
+  AGE_GROUPS.forEach(function (g) { ageSelect.add(new Option(g.label, g.id)); });
+  ageSelect.addEventListener('change', function () { showAll = false; setAgeGroupFilter(ageSelect.value); });
+  ageButtons.classList.add('hidden');
+  ageButtons.parentNode.classList.remove('flex-col', 'sm:flex-row');
+  ageButtons.parentNode.classList.add('items-center');
+  ageButtons.parentNode.appendChild(ageSelect);
+
+  var moreBtn = document.createElement('button');
+  moreBtn.type = 'button';
+  moreBtn.className = 'w-full bg-slate-900 border border-slate-700 rounded-lg text-lime-400 font-bold text-sm !mt-2';
+  moreBtn.addEventListener('click', function () { showAll = !showAll; compactRows(); });
+  rows.closest('table').parentNode.insertAdjacentElement('afterend', moreBtn);
+
+  // Wide screens: rankings on the left, awards on the right, so both show without scrolling.
+  // (A wrapper, because the section itself is shown and hidden by switchTab.)
+  var section = document.getElementById('section-leaderboard');
+  var columns = document.createElement('div');
+  columns.className = 'space-y-8 min-[900px]:space-y-0 min-[900px]:grid min-[900px]:grid-cols-2 min-[900px]:gap-4 min-[900px]:items-start';
+  while (section.firstElementChild) columns.appendChild(section.firstElementChild);
+  section.appendChild(columns);
+  Array.prototype.forEach.call(columns.children, function (card) { card.classList.add('min-w-0'); });
+  document.getElementById('award-spotlight-grid').className = 'grid grid-cols-1 md:grid-cols-2 min-[900px]:grid-cols-1 xl:grid-cols-2 gap-4';
+
+  // Half-width table: tighter cells, and no age column until there is room (the dropdown covers it).
+  function fitCells(tr) {
+    Array.prototype.forEach.call(tr.cells, function (cell, i) {
+      cell.classList.add('min-[900px]:!px-2');
+      if (i === 2 && tr.cells.length > 1) cell.classList.add('min-[900px]:max-xl:hidden');
+    });
+  }
+  fitCells(rows.closest('table').tHead.rows[0]);
+
+  function compactRows() {
+    var all = rows.querySelectorAll('tr');
+    all.forEach(function (tr, i) {
+      tr.classList.toggle('hidden', !showAll && i >= TOP);
+      Array.prototype.forEach.call(tr.cells, function (td) { td.classList.add('!py-2'); });
+      fitCells(tr);
+    });
+    moreBtn.classList.toggle('hidden', all.length <= TOP);
+    moreBtn.textContent = showAll ? 'Show top ' + TOP + ' only' : 'Show all ' + all.length + ' players';
+    moreBtn.setAttribute('aria-expanded', String(showAll));
+  }
+  // The table is redrawn after every save, sort or filter; shorten it again each time.
+  if (window.MutationObserver) new MutationObserver(compactRows).observe(rows, { childList: true });
+  compactRows();
+
   syncHeight();
   syncTab();
 })();
