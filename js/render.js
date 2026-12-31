@@ -10,6 +10,42 @@ function refreshAllViews() {
   populateDropdowns();
 }
 
+function esc(v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// A player only "counts" for an award once they have actually earned something in it.
+function awardEligible(awardId, p) {
+  if (!p || p.matches === 0) return false;
+  if (awardId === 'mvp') return true;
+  if (awardId === 'iron') return true;
+  if (awardId === 'social') return p.uniquePartners > 0;
+  if (awardId === 'underdog') return p.upsetWins > 0;
+  if (awardId === 'streak') return p.maxStreak > 0;
+  if (awardId === 'improved') return p.elo - INITIAL_ELO > 0;
+  return true;
+}
+
+// Everyone tied for the lead (not just whoever is first on the roster), plus the next runners-up.
+function getAwardLeaders(awardId) {
+  let list = (window.state.computedRankings[awardId] || []).filter(p => awardEligible(awardId, p));
+  if (!list.length) return { leaders: [], value: null, runnersUp: [] };
+  let value = getStatValForAward(awardId, list[0]);
+  let leaders = list.filter(p => getStatValForAward(awardId, p) === value);
+  let runnersUp = list.filter(p => leaders.indexOf(p) === -1).slice(0, 10);
+  return { leaders: leaders, value: value, runnersUp: runnersUp };
+}
+
+// Competition ranking: players level on the stat share a rank; players with nothing earned show "-".
+function awardRank(awardId, p) {
+  if (!awardEligible(awardId, p)) return '-';
+  let v = getStatValForAward(awardId, p);
+  let ahead = (window.state.computedRankings[awardId] || []).filter(x => awardEligible(awardId, x) && getStatValForAward(awardId, x) > v).length;
+  return String(ahead + 1);
+}
+
 function getStatValForAward(awardId, p) {
   if (!p) return 0;
   if (awardId === 'mvp') return Math.round(p.elo);
@@ -22,23 +58,20 @@ function getStatValForAward(awardId, p) {
 }
 
 function renderAwardSpotlight() {
-  let ranks = window.state.computedRankings;
   let html = '';
   AWARDS_LIST.forEach(aw => {
-    let list = ranks[aw.id] || [];
-    let topPlayer = list[0];
-    let nextTen = list.slice(1, 11);
+    let info = getAwardLeaders(aw.id);
+    let leaderNames = info.leaders.length ? info.leaders.map(p => esc(p.name)).join(', ') : 'No leader yet';
+    let topVal = info.leaders.length ? info.value : '-';
+    let label = info.leaders.length > 1 ? 'Joint Leaders' : 'Current Leader';
 
     let nextTenHtml = '';
-    nextTen.forEach((p, i) => {
-      let statVal = getStatValForAward(aw.id, p);
+    info.runnersUp.forEach(p => {
       nextTenHtml += `<div class="flex justify-between text-xs py-1 border-b border-slate-700/40">
-        <span class="text-slate-300">${i + 2} ${p.name}</span>
-        <span class="text-lime-400 font-mono font-bold">${statVal}</span>
+        <span class="text-slate-300">${esc(p.name)}</span>
+        <span class="text-lime-400 font-mono font-bold">${getStatValForAward(aw.id, p)}</span>
       </div>`;
     });
-
-    let topVal = getStatValForAward(aw.id, topPlayer);
 
     html += `<div class="bg-slate-900/60 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-xl flex flex-col justify-between">
       <div>
@@ -51,10 +84,10 @@ function renderAwardSpotlight() {
         </div>
         <p class="text-[11px] text-slate-400">${aw.desc}</p>
 
-        <div class="bg-gradient-to-r from-amber-500/20 to-lime-500/20 border border-amber-500/40 rounded-xl p-3 flex justify-between items-center my-3">
+        <div class="bg-gradient-to-r from-amber-500/20 to-lime-500/20 border border-amber-500/40 rounded-xl p-3 flex justify-between items-center gap-3 my-3">
           <div>
-            <span class="text-[10px] font-bold text-amber-400 uppercase tracking-widest block"><i class="fa-solid fa-crown"></i> Current Leader</span>
-            <span class="text-base font-black text-white">${topPlayer ? topPlayer.name : 'N/A'}</span>
+            <span class="text-[10px] font-bold text-amber-400 uppercase tracking-widest block"><i class="fa-solid fa-crown"></i> ${label}</span>
+            <span class="text-base font-black text-white">${leaderNames}</span>
           </div>
           <span class="text-lime-400 font-mono font-black text-lg">${topVal}</span>
         </div>
@@ -135,8 +168,8 @@ function renderAgeLeaderboard() {
   filtered.forEach((p, idx) => {
     html += `<tr class="hover:bg-slate-700/30">
       <td class="py-3 px-4 text-center font-bold text-slate-400">${idx + 1}</td>
-      <td class="py-3 px-4 font-bold text-white">${p.name}</td>
-      <td class="py-3 px-4 text-center text-slate-400 font-mono">${p.ageBracket || 'N/A'}</td>
+      <td class="py-3 px-4 font-bold text-white">${esc(p.name)}</td>
+      <td class="py-3 px-4 text-center text-slate-400 font-mono">${esc(p.ageBracket || 'N/A')}</td>
       <td class="py-3 px-4 text-center font-mono font-bold text-lime-400">${Math.round(p.elo)}</td>
       <td class="py-3 px-4 text-center text-slate-300">${p.matches}</td>
       <td class="py-3 px-4 text-center text-slate-300">${p.wins} - ${p.losses}</td>
@@ -150,15 +183,12 @@ function renderAwardsPage() {
   let html = '';
   AWARDS_LIST.forEach(aw => {
     let listHtml = '';
-    if (ranks[aw.id]) {
-      ranks[aw.id].forEach((p, i) => {
-        let statVal = getStatValForAward(aw.id, p);
-        listHtml += `<div class="flex justify-between text-xs py-1.5 border-b border-slate-700/40">
-          <span class="text-slate-200 font-semibold">${i + 1}. ${p.name}</span>
-          <span class="text-lime-400 font-mono font-bold">${statVal}</span>
+    (ranks[aw.id] || []).filter(p => awardEligible(aw.id, p)).forEach(p => {
+      listHtml += `<div class="flex justify-between text-xs py-1.5 border-b border-slate-700/40">
+          <span class="text-slate-200 font-semibold">${awardRank(aw.id, p)}. ${esc(p.name)}</span>
+          <span class="text-lime-400 font-mono font-bold">${getStatValForAward(aw.id, p)}</span>
         </div>`;
-      });
-    }
+    });
     html += `<div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-4 shadow-xl flex flex-col justify-between">
       <div>
         <div class="text-3xl">${aw.icon}</div>
@@ -177,10 +207,10 @@ function renderPlayerDirectory() {
 
   let html = '';
   sortedByName.forEach(p => {
-    let getRank = (cat) => { let idx = ranks[cat].findIndex(x => x.id === p.id); return idx !== -1 ? `${idx + 1}` : '-'; };
+    let getRank = (cat) => awardRank(cat, p);
     html += `<div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
       <div>
-        <h4 class="font-bold text-white text-base">${p.name}</h4>
+        <h4 class="font-bold text-white text-base">${esc(p.name)}</h4>
         <p class="text-xs text-slate-400">Elo: <strong class="text-lime-400">${Math.round(p.elo)}</strong> | Record: ${p.wins}-${p.losses} (${Math.round(p.winRate * 100)}%)</p>
       </div>
       <div class="flex flex-wrap gap-2 text-[11px]">
@@ -200,7 +230,7 @@ function populateDropdowns() {
     let el = document.getElementById(id);
     let placeholderNum = (idx % 2 === 0) ? '1' : '2';
     if (el) {
-      el.innerHTML = `<option value="">Select Player ${placeholderNum}</option>` + sortedPlayers.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      el.innerHTML = `<option value="">Select Player ${placeholderNum}</option>` + sortedPlayers.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
     }
   });
 }
@@ -223,15 +253,15 @@ function renderNightLogModalContent() {
 
     let adminBtns = window.state.isAdmin
       ? `<div class="flex items-center gap-1.5">
-           <button onclick="editMatchScore('${m.id}')" class="bg-slate-800 hover:bg-slate-700 text-lime-400 border border-slate-700 font-bold px-2.5 py-1 rounded text-[11px]"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
-           <button onclick="deleteMatch('${m.id}')" class="bg-slate-800 hover:bg-rose-950 text-rose-400 border border-slate-700 hover:border-rose-800 font-bold px-2.5 py-1 rounded text-[11px]"><i class="fa-solid fa-trash"></i> Delete</button>
+           <button onclick="editMatchScore('${esc(m.id)}')" class="bg-slate-800 hover:bg-slate-700 text-lime-400 border border-slate-700 font-bold px-2.5 py-1 rounded text-[11px]"><i class="fa-solid fa-pen-to-square"></i> Edit</button>
+           <button onclick="deleteMatch('${esc(m.id)}')" class="bg-slate-800 hover:bg-rose-950 text-rose-400 border border-slate-700 hover:border-rose-800 font-bold px-2.5 py-1 rounded text-[11px]"><i class="fa-solid fa-trash"></i> Delete</button>
          </div>`
       : '';
 
     listHtml += `<div class="bg-slate-900 p-3 rounded-xl border border-slate-700 flex justify-between items-center text-xs gap-2">
       <div>
-        <span class="text-lime-400 font-mono font-bold mr-2"><i class="fa-regular fa-calendar"></i> ${m.date}</span>
-        <strong class="text-white">${n1} (${s.a}) - (${s.b}) ${n2}</strong>
+        <span class="text-lime-400 font-mono font-bold mr-2"><i class="fa-regular fa-calendar"></i> ${esc(m.date)}</span>
+        <strong class="text-white">${esc(n1)} (${s.a}) - (${s.b}) ${esc(n2)}</strong>
       </div>
       ${adminBtns}
     </div>`;
@@ -250,8 +280,8 @@ function renderManageTab() {
   let rosterHtml = '';
   window.state.players.forEach(p => {
     rosterHtml += `<div class="flex items-center justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-700 text-xs">
-      <span class="font-bold text-white">${p.name} <span class="text-slate-500 font-normal">(${p.ageBracket || 'N/A'})</span></span>
-      <button onclick="openEditPlayerModal('${p.id}')" class="bg-slate-800 hover:bg-slate-700 text-lime-400 border border-slate-700 font-bold px-2 py-0.5 rounded text-[11px]">
+      <span class="font-bold text-white">${esc(p.name)} <span class="text-slate-500 font-normal">(${esc(p.ageBracket || 'N/A')})</span></span>
+      <button onclick="openEditPlayerModal('${esc(p.id)}')" class="bg-slate-800 hover:bg-slate-700 text-lime-400 border border-slate-700 font-bold px-2 py-0.5 rounded text-[11px]">
         <i class="fa-solid fa-pen"></i> Edit
       </button>
     </div>`;
@@ -266,14 +296,14 @@ function renderManageTab() {
 
     historyHtml += `<div class="bg-slate-900 p-3 rounded-xl border border-slate-700 flex justify-between items-center text-xs gap-2">
       <div>
-        <strong>${n1} (${s.a}) - (${s.b}) ${n2}</strong>
-        <div class="text-[11px] text-slate-400">${m.date}</div>
+        <strong>${esc(n1)} (${s.a}) - (${s.b}) ${esc(n2)}</strong>
+        <div class="text-[11px] text-slate-400">${esc(m.date)}</div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button onclick="editMatchScore('${m.id}')" class="bg-slate-800 hover:bg-slate-700 text-lime-400 border border-slate-700 font-bold px-2.5 py-1 rounded text-[11px]">
+        <button onclick="editMatchScore('${esc(m.id)}')" class="bg-slate-800 hover:bg-slate-700 text-lime-400 border border-slate-700 font-bold px-2.5 py-1 rounded text-[11px]">
           <i class="fa-solid fa-pen-to-square"></i> Edit
         </button>
-        <button onclick="deleteMatch('${m.id}')" class="bg-slate-800 hover:bg-rose-950 text-rose-400 border border-slate-700 hover:border-rose-800 font-bold px-2.5 py-1 rounded text-[11px]">
+        <button onclick="deleteMatch('${esc(m.id)}')" class="bg-slate-800 hover:bg-rose-950 text-rose-400 border border-slate-700 hover:border-rose-800 font-bold px-2.5 py-1 rounded text-[11px]">
           <i class="fa-solid fa-trash"></i> Delete
         </button>
       </div>
